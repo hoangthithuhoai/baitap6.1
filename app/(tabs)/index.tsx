@@ -1,98 +1,176 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { Alert, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function App() {
+  // 1. Tạo state lưu text nhập vào và state lưu lỗi
+  const [phone, setPhone] = useState('');
+  const [error, setError] = useState('');
 
-export default function HomeScreen() {
+  // 2. Hàm xử lý: Auto format và Validation khi nhập (Real-time)
+  const handlePhoneChange = (text) => {
+    // Xóa tất cả các ký tự không phải là số
+    let cleaned = text.replace(/\D/g, '');
+
+    // Giới hạn độ dài tối đa là 10 số (chuẩn số điện thoại VN)
+    if (cleaned.length > 10) {
+      cleaned = cleaned.substring(0, 10);
+    }
+
+    // Tự động format thêm dấu cách: 0XX XXX XXXX
+    let formatted = cleaned;
+    if (cleaned.length > 3 && cleaned.length <= 6) {
+      formatted = `${cleaned.slice(0, 3)} ${cleaned.slice(3)}`;
+    } else if (cleaned.length > 6) {
+      formatted = `${cleaned.slice(0, 3)} ${cleaned.slice(3, 6)} ${cleaned.slice(6)}`;
+    }
+
+    // Update ngược lại vào TextInput
+    setPhone(formatted);
+
+    // Validation khi người dùng nhập
+    if (cleaned.length > 0 && !cleaned.startsWith('0')) {
+      setError('Số điện thoại phải bắt đầu bằng số 0');
+    } else if (cleaned.length > 0 && cleaned.length < 10) {
+      setError('Số điện thoại chưa đủ 10 số');
+    } else {
+      setError(''); // Xóa lỗi nếu đã nhập đúng định dạng
+    }
+  };
+
+  // 3. Hàm xử lý: Validation khi click nút Tiếp tục
+  const handleContinue = () => {
+    // Bỏ hết dấu cách để kiểm tra số gốc
+    const rawPhone = phone.replace(/\s/g, ''); 
+
+    if (!rawPhone) {
+      Alert.alert('Thông báo', 'Vui lòng nhập số điện thoại');
+      return;
+    }
+
+    if (rawPhone.length !== 10 || !rawPhone.startsWith('0')) {
+      Alert.alert('Lỗi', 'Số điện thoại không đúng định dạng. Vui lòng kiểm tra lại!');
+      return;
+    }
+
+    // Nếu hợp lệ
+    Alert.alert('Thành công', `Số điện thoại hợp lệ: ${rawPhone}`);
+  };
+
+  // Xác định trạng thái nút (Sáng lên nếu nhập đủ 10 số, không có lỗi)
+  const isButtonActive = phone.replace(/\s/g, '').length === 10 && error === '';
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Đăng nhập</Text>
+      </View>
+      
+      <View style={styles.divider} />
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+      <View style={styles.body}>
+    
+        <Text style={styles.label}>Nhập số điện thoại</Text>
+        
+        <Text style={styles.description}>
+          Dùng số điện thoại để đăng nhập hoặc đăng ký tài khoản tại OneHousing Pro
+        </Text>
+
+        <TextInput 
+          style={[styles.input, error ? styles.inputError : null]} // Đổi màu viền nếu có lỗi
+          placeholder="Nhập số điện thoại của bạn"
+          placeholderTextColor="#bdbdbd"
+          keyboardType="phone-pad"  
+          value={phone} 
+          onChangeText={handlePhoneChange} 
+          maxLength={12} // 10 số + 2 dấu cách
+        />
+
+        {/* Hiển thị thông báo cảnh báo màu đỏ phía dưới TextInput nếu giá trị có lỗi */}
+        {error !== '' && <Text style={styles.errorText}>{error}</Text>}
+
+        {/* Nút tiếp tục */}
+        <TouchableOpacity 
+          style={[styles.button, isButtonActive ? styles.buttonActive : null]} 
+          onPress={handleContinue}
+        >
+          <Text style={[styles.buttonText, isButtonActive ? styles.buttonTextActive : null]}>
+            Tiếp tục
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      <StatusBar style="auto" />
+    </SafeAreaView>
   );
 }
 
+// Phần Style
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+    paddingTop: 50, 
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 10,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#000',
+  },
+  divider: {
+    height: 1,
+    backgroundColor: '#e0e0e0', 
+    width: '100%',
+  },
+  body: {
+    padding: 20,
+  },
+  label: {
+    fontSize: 18,
+    marginBottom: 10,
+    color: '#000',
+  },
+  description: {
+    fontSize: 14,
+    color: '#666', 
+    marginBottom: 30,
+    lineHeight: 20,
+  },
+  input: {
+    height: 50,
+    fontSize: 16,
+    borderBottomWidth: 1, 
+    borderBottomColor: '#ccc',
+    marginBottom: 10, 
+  },
+  inputError: {
+    borderBottomColor: 'red', 
+  },
+  errorText: {
+    color: 'red',
+    fontSize: 13,
+    marginBottom: 20,
+  },
+  button: {
+    backgroundColor: '#f5f5f5', 
+    paddingVertical: 15,
+    borderRadius: 5,
     alignItems: 'center',
-    gap: 8,
+    marginTop: 10,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  buttonActive: {
+    backgroundColor: '#000', 
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  buttonText: {
+    color: '#bdbdbd', 
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  buttonTextActive: {
+    color: '#fff', 
   },
 });
